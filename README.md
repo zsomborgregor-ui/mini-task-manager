@@ -50,4 +50,30 @@ A célkörnyezet egy ideiglenes GitHub Actions runner. Az alkalmazás a deploy j
 - A dokumentációban a tényleges futás URL-je, commitazonosítója és dátuma szerepeljen.
 
 ## Ellenőrzési állapot
-A forrás szintaktikai ellenőrzése elvégezhető helyben. A csomag készítésekor a függőségek letöltése hálózati hiba miatt nem volt lehetséges, ezért a Pytest és a Docker/GitHub futtatás eredménye még nem igazolt.
+A projekt teljes CI/CD pipeline-ja 2026. december 12-én
+sikeresen lefutott a GitHub Actions sandbox környezetében.
+
+A sikeres CI-CD #3 futtatás eredményei:
+
+- Commit azonosító: 23a3b32
+- Teljes pipeline futási idő: 54 másodperc
+- Build: sikeres
+- Automatikus tesztelés: 9/9 sikeres teszteset
+- Tesztelési idő: 0,15 másodperc
+- Docker artifact mérete: 43 MB
+- GHCR publikálás: sikeres
+- Sandbox deploy: sikeres
+- Smoke test: sikeres
+- Üzleti funkcionalitás ellenőrzése: sikeres
+
+Az alkalmazás helyi Windows környezetben is elindult.
+
+A Definition of Done teljesült. A pipeline automatikusan
+előállította, tesztelte, publikálta és telepítette
+az alkalmazást, majd ellenőrizte annak működését.
+
+A GitHub Actions sandbox ideiglenes futtatási környezet,
+nem biztosít folyamatosan elérhető webszolgáltatást.
+
+A futtatások eredményei:
+https://github.com/zsomborgregor-ui/mini-task-manager/actions
