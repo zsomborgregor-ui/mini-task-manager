@@ -67,7 +67,7 @@ jobs:
           docker run -d --name task-manager -p 127.0.0.1:8000:8000 "$IMAGE"
       - name: Smoke test
         run: |
-          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/health
+          curl --retry 20 --retry-all-errors --retry-delay 3 --max-time 5 -fsS http://localhost:8000/health
           curl -fsS -X POST -d 'title=Pipeline-demo' http://localhost:8000/tasks
           curl -fsS http://localhost:8000/ | grep -q Pipeline-demo
           echo 'Deployment and business function verified.'
