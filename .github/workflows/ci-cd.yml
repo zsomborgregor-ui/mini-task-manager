@@ -1,0 +1,76 @@
+name: CI-CD
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t task-manager:${{ github.sha }} .
+      - run: docker save task-manager:${{ github.sha }} | gzip > task-manager.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: task-manager.tar.gz
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+      - run: gzip -dc task-manager.tar.gz | docker load
+      - name: Publish image
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "task-manager:$GITHUB_SHA" "$IMAGE"
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy to runner sandbox
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          docker run -d --name task-manager -p 127.0.0.1:8000:8000 "$IMAGE"
+      - name: Smoke test
+        run: |
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/health
+          curl -fsS -X POST -d 'title=Pipeline-demo' http://localhost:8000/tasks
+          curl -fsS http://localhost:8000/ | grep -q Pipeline-demo
+          echo 'Deployment and business function verified.'
+      - name: Container logs
+        if: always()
+        run: docker logs task-manager || true

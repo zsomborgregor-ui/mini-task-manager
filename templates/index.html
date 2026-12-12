@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mini Task Manager</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main><p class="eyebrow">DEVOPS / CI-CD DEMO</p><h1>Mini Task Manager</h1><p>Tervezd meg a napodat, egy feladat egyszerre.</p>
+<form class="add" method="post" action="{{ url_for('add') }}"><input name="title" aria-label="Új feladat" placeholder="Mit kell elvégezned?" required maxlength="200"><button>Hozzáadás</button></form>
+<p class="summary">{{ tasks|length }} feladat · {{ tasks|selectattr('done')|list|length }} kész</p>
+{% for task in tasks %}<article><span class="{{ 'done' if task.done else '' }}">{{ task.title }}</span><div class="actions"><form method="post" action="{{ url_for('toggle', task_id=task.id) }}"><button class="secondary">{{ 'Visszaállítás' if task.done else 'Kész' }}</button></form><form method="post" action="{{ url_for('delete', task_id=task.id) }}"><button class="danger">Törlés</button></form></div></article>{% else %}<p class="empty">Még nincs feladat. Adj hozzá egyet!</p>{% endfor %}
+<footer>Flask · SQLite · Docker · GitHub Actions</footer></main></body></html>
